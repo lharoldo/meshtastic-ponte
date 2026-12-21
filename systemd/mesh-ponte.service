@@ -1,0 +1,17 @@
+[Unit]
+Description=Meshtastic: mesh-ponte
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# ajuste o caminho do repositório e do venv
+EnvironmentFile=/opt/meshtastic-ponte/mesh.env
+ExecStart=/opt/meshtastic-ponte/venv/bin/python /opt/meshtastic-ponte/ponte/mesh-ponte.py
+Restart=always
+RestartSec=20
+User=mesh
+# o usuário precisa estar no grupo dialout para abrir a serial (mesh-serial)
+SupplementaryGroups=dialout
+
+[Install]
+WantedBy=multi-user.target

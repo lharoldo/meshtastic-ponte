@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png">
+<title>Mesh Chat</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#111827;color:#e5e7eb;display:flex;flex-direction:column;height:100dvh}
+header{padding:10px 12px;background:#1f2937;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header b{font-size:17px;margin-right:auto}
+.seg{display:flex;border:1px solid #374151;border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;color:#9ca3af;padding:8px 12px;font-size:15px}
+.seg button.on{background:#16a34a;color:#fff}
+#lista{flex:1;overflow-y:auto;padding:10px 12px}
+.m{max-width:85%;margin:6px 0;padding:8px 10px;border-radius:12px;background:#1f2937}
+.m.eu{margin-left:auto;background:#14532d}
+.m small{display:block;color:#9ca3af;font-size:12px;margin-bottom:2px}
+.vazio{color:#6b7280;text-align:center;margin-top:40px}
+form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1f2937}
+input{flex:1;background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:10px;padding:10px;font-size:16px}
+form button{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:16px}
+#aviso{font-size:13px;color:#fbbf24;padding:0 12px}
+</style></head><body>
+<header><b>📻 Mesh Chat</b>
+  <div class="seg" id="cidade"><button data-v="FLN" class="on">Floripa</button><button data-v="ITJ">Itajaí</button></div>
+  <div class="seg" id="canal"><button data-v="2" class="on">PONTE</button><button data-v="0">LongFast</button><button data-v="1">__PRIVADO__</button></div>
+</header>
+<div id="lista"><div class="vazio">carregando…</div></div>
+<div id="aviso"></div>
+<form id="f"><input id="txt" maxlength="200" placeholder="Mensagem (sai pelo rádio escolhido)" autocomplete="off"><button>Enviar</button></form>
+<script>
+const NOMES={0:'LongFast',1:'__PRIVADO__',2:'PONTE'};
+let cidade=localStorage.cidade||'FLN', canal=+(localStorage.canal??2);
+function marca(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)))}
+function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{cb(b.dataset.v);marca(id,b.dataset.v);carrega()})}
+seg('cidade',v=>localStorage.cidade=cidade=v); seg('canal',v=>localStorage.canal=canal=+v); marca('cidade',cidade); marca('canal',canal);
+const hora=t=>new Date(t*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let ultimo='';
+async function carrega(){
+  try{
+    const r=await fetch('/msgs'); const a=(await r.json()).filter(x=>x.canal===NOMES[canal]);
+    const h=a.map(x=>`<div class="m ${x.enviado?'eu':''}"><small>${x.cidade==='ITJ'?'Itajaí':'Floripa'} · ${esc(x.de)} · ${hora(x.t)}${x.saltos?' · '+x.saltos+' salto(s)':''}${x.enviado?' · enviado ✓ MQTT':''}</small>${esc(x.txt)}</div>`).join('')||'<div class="vazio">Nenhuma mensagem neste canal ainda.</div>';
+    if(h!==ultimo){const L=document.getElementById('lista');const fim=L.scrollTop+L.clientHeight>=L.scrollHeight-40;L.innerHTML=h;ultimo=h;if(fim||!L.dataset.ok){L.scrollTop=L.scrollHeight;L.dataset.ok=1}}
+    document.getElementById('aviso').textContent='';
+  }catch(e){document.getElementById('aviso').textContent='⚠️ sem conexão com o servidor (está na rede local ou na VPN?)'}
+}
+document.getElementById('f').onsubmit=async e=>{
+  e.preventDefault(); const i=document.getElementById('txt'); const t=i.value.trim(); if(!t)return;
+  const r=await fetch('/enviar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cidade,canal,txt:t})}).catch(()=>null);
+  const j=r?await r.json():{erro:'sem conexão'}; if(j.erro){document.getElementById('aviso').textContent='❌ '+j.erro;return}
+  i.value=''; carrega();
+};
+carrega(); setInterval(carrega,4000);
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>

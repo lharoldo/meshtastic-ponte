@@ -1,0 +1,15 @@
+# segredos e estado local
+mesh.env
+*.psk
+*.pw
+.env
+hist.json
+medidas.csv
+# firmware baixado
+fw/
+*.bin
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
